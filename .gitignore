@@ -41,3 +41,8 @@ htmlcov/
 # what the cover letters promise, stays under results/.
 /outgoing/
 /outgoing-arm64/
+
+# Paper drafts are not published with the tool.  The findings, reproducers
+# and link logs under results/ are the public record; the write-up about
+# them is not, and its outline quotes figures that are still being checked.
+/docs/paper/
