@@ -338,15 +338,26 @@ saying so.
 
 The rule is well motivated — `select` on a symbol that has its own
 dependencies is how the unmet-dependency bugs kismet finds get created — but it
-does not hold for a dependency-free helper. kreach keeps to the spec, reports
-the `depends on` form, and attaches the caveat rather than quietly emitting a
-fix that cannot be applied:
+does not hold for a dependency-free helper. kreach reported the `depends on`
+form anyway for as long as it kept to the spec, with a caveat admitting in the
+same breath that the advice could not be acted on. Fifteen applied patches
+later it reports the `select`, and the caveat became the reason for it:
 
 ```
-caveat  BITREVERSE has no prompt, so it is only ever enabled by a select;
-        'depends on BITREVERSE' would leave SND_SOC_FSL_XCVR unselectable.
-        This one needs a maintainer decision, not the standard fix.
+fix     select BITREVERSE
+        in config SND_SOC_FSL_XCVR
+caveat  BITREVERSE has no prompt and is only ever enabled by a select, so
+        'depends on BITREVERSE' would be inert and would leave
+        SND_SOC_FSL_XCVR unselectable.
 ```
+
+The prohibition is narrowed rather than dropped, because `select` bypasses
+`depends on` — which is what makes it work for a promptless provider, forcing
+it to the caller's level, and equally why a `depends on` cannot constrain a
+caller that is itself only ever selected. Where *both* ends are promptless
+kreach says so, and that case is a layering decision rather than a mechanical
+fix: it fires on exactly one of the seventeen findings, `SND_SOC_SOF` →
+`SND_INTEL_DSP_CONFIG`, where three proposed remedies were each wrong.
 
 ## Re-confirmed at v7.3
 

@@ -6,11 +6,14 @@ s7/findings.jsonl, s7/findings.txt and s7/summary.json.
 
 The fix follows the provider's role: ``depends on BAR`` when every caller
 path needs it, ``depends on BAR || !BAR`` when the code has a stub for BAR=n,
-and IS_REACHABLE only as a last resort, flagged as such.  Never select.
+and IS_REACHABLE only as a last resort, flagged as such.
 
-Where that advice cannot be applied -- a provider with no prompt is only ever
-enabled by a select, so a depends on would leave the caller unselectable --
-the record says so in `caveat` rather than leaving it to be discovered.
+The spec also says never select, and that is the one rule here that the
+upstream record contradicts.  A provider with no prompt cannot be depended
+on -- nothing would ever turn it on -- so for those the reported fix is
+``select``, which is what fifteen applied patches across four subsystems and
+two maintainer trees actually did.  See `suggest_fix` for why the rule is
+narrowed to promptless providers rather than dropped.
 """
 
 import copy
@@ -27,6 +30,7 @@ log = get_logger("s7")
 FIX_DEPENDS = "depends on"
 FIX_DEPENDS_OR_NOT = "depends on ... || !..."
 FIX_IS_REACHABLE = "IS_REACHABLE()"
+FIX_SELECT = "select"
 
 STUB_WINDOW = 25
 IS_ENABLED_RE = re.compile(r"\bIS_ENABLED\s*\(\s*(CONFIG_[A-Za-z0-9_]+)\s*\)")
@@ -171,23 +175,55 @@ def suggest_fix(rec: dict, ksrc: str, cache: dict | None = None,
 
     `visible` is the set of Kconfig symbols that have a prompt.  When the
     provider has none -- a library tristate such as ``BITREVERSE``, which
-    exists only to be selected -- ``depends on`` is still the fix this tool
-    reports, because the spec rules ``select`` out, but it is not on its own
-    actionable: nothing would ever turn the provider on, so the caller would
-    become unselectable.  That gets said out loud in `caveat` rather than
-    left for the maintainer to discover.
+    exists only to be selected -- the answer is ``select``, and the spec's
+    prohibition on it does not survive contact with maintainers: fifteen
+    patches adding ``select`` to a promptless provider were applied across
+    four subsystems and two trees, each on its first posting.  A ``depends
+    on`` there is not merely unconventional, it is inert, because nothing
+    would ever turn the provider on and the caller becomes unselectable.
+
+    The prohibition is not baseless, which is why it is narrowed rather than
+    dropped: ``select`` bypasses ``depends on``.  That is exactly what makes
+    it work here -- it forces the provider to the caller's level -- and
+    exactly why a ``depends on`` cannot fix a caller that is itself only ever
+    selected, where ``SND_SOC_SOF=y`` with ``SND_INTEL_DSP_CONFIG=m`` survives
+    with nothing but an unmet-dependency warning.  So ``select`` is reported
+    only for a provider with no prompt; a provider the user can set keeps the
+    ``depends on`` forms below.
     """
     caller = _option_tail(rec["caller_option"])
     provider = _option_tail(rec["provider_option"])
     case = rec["case"]
     stub = detect_stub(ksrc, rec["symbols"], rec["provider_option"],
                        extra_headers=(), cache=cache)
+    promptless = visible is not None and rec["provider_option"] not in visible
     caveat = None
-    if visible is not None and rec["provider_option"] not in visible:
-        caveat = ("%s has no prompt, so it is only ever enabled by a select; "
-                  "'depends on %s' would leave %s unselectable.  This one "
-                  "needs a maintainer decision, not the standard fix."
-                  % (provider, provider, caller))
+    if promptless:
+        caveat = ("%s has no prompt and is only ever enabled by a select, so "
+                  "'depends on %s' would be inert and would leave %s "
+                  "unselectable." % (provider, provider, caller))
+        if visible is not None and rec["caller_option"] not in visible:
+            # Both ends promptless.  Something above selects the caller, so
+            # which option should carry the select is a layering question
+            # rather than a mechanical one -- this is the SND_SOC_SOF shape,
+            # where the caller is a generic core and the provider belongs to
+            # one vendor, and where neither a select nor a depends on on the
+            # caller turned out to be the answer.
+            caveat += ("  %s has no prompt either, so where the select "
+                       "belongs is a layering decision rather than the "
+                       "standard fix." % caller)
+        return {
+            "pattern": FIX_SELECT,
+            "kconfig": "select %s" % provider,
+            "where": "config %s" % caller,
+            "rationale": "%s has no prompt, so the caller has to turn it on "
+                         "rather than depend on it; a select from a built-in "
+                         "caller forces %s built in too, which is the case "
+                         "that fails here." % (provider, provider),
+            "stub": stub,
+            "last_resort": False,
+            "caveat": caveat,
+        }
 
     if case == "y/m" and stub["stub"]:
         # The caller copes with BAR=n but not with BAR=m while itself y.

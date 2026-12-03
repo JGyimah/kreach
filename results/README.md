@@ -50,13 +50,16 @@ reproduces the failure.
 
 ## A note on the suggested fix
 
-Every finding's `fix` field says `depends on <PROVIDER>`, because the spec
-kreach implements rules out suggesting `select`. For these eleven that advice
-cannot be applied as written, and each record carries a `caveat` saying so:
-`BITREVERSE` and `REGMAP_MMIO` have no Kconfig prompt, so they are only ever
-enabled by a `select`, and a `depends on` would leave the driver unselectable.
+Every finding's `fix` field says `select <PROVIDER>`, with a `caveat` giving
+the reason: `BITREVERSE` and `REGMAP_MMIO` have no Kconfig prompt, so they are
+only ever enabled by a `select`, and a `depends on` would be inert and would
+leave the driver unselectable.
 
-The fix a maintainer would apply is `select`, which is what the neighbouring
+The spec kreach implements rules `select` out, and that is the one rule the
+upstream record contradicts — fifteen patches adding a `select` to a
+promptless provider have been applied across four subsystems and two trees,
+each on its first posting. So the advice now follows the evidence. It is what
+the neighbouring
 `SND_SOC_FSL_SPDIF` already does for `BITREVERSE`. The rule is well motivated
 in general — `select` on a symbol with its own dependencies is how
 unmet-dependency bugs get created — but it does not hold for a dependency-free

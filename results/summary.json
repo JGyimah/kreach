@@ -4,7 +4,7 @@
   "y/m": 11
  },
  "by_fix_pattern": {
-  "depends on": 11
+  "select": 11
  },
  "caller_options": 11,
  "findings": 11,

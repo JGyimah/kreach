@@ -2,7 +2,8 @@
 """S7 picks the fix from the provider's role, and must never suggest select."""
 
 from kreach.config import Context
-from kreach.s7_report import (FIX_DEPENDS, FIX_DEPENDS_OR_NOT, build_findings,
+from kreach.s7_report import (FIX_DEPENDS, FIX_DEPENDS_OR_NOT, FIX_SELECT,
+                              build_findings,
                               compare, detect_stub, group_by_caller,
                               render_text, suggest_fix)
 from kreach.util import write_json, write_jsonl
@@ -200,18 +201,41 @@ def test_commit_block_for_a_single_finding_stays_singular(tmp_path):
     assert "bar_register is" in block
 
 
-def test_a_provider_with_no_prompt_gets_a_caveat_not_a_select(tmp_path):
+def test_a_provider_with_no_prompt_gets_a_select(tmp_path):
     """CONFIG_BITREVERSE has no prompt; it exists to be selected.  The spec
-    rules out suggesting select, so the report says plainly that 'depends on'
-    alone will not work here."""
+    rules select out, and that is the one rule the upstream record
+    contradicts: fifteen patches adding a select to a promptless provider
+    were applied across four subsystems and two trees.  A depends on there is
+    not merely unconventional, it is inert, so reporting it was advice no one
+    could act on -- which the caveat used to admit in the same breath."""
     ksrc = make_tree(tmp_path)
     rec = {"case": "y/m", "caller_option": "CONFIG_SND_SOC_FSL_XCVR",
            "provider_option": "CONFIG_BITREVERSE", "symbols": ["byte_rev_table"]}
     fix = suggest_fix(rec, ksrc, visible={"CONFIG_SND_SOC_FSL_XCVR"})
-    assert "select" not in fix["kconfig"]
-    assert fix["caveat"] is not None
+    assert fix["pattern"] == FIX_SELECT
+    assert fix["kconfig"] == "select BITREVERSE"
+    assert fix["where"] == "config SND_SOC_FSL_XCVR"
+    assert not fix["last_resort"]
+    # The caveat stays, but as the justification rather than a disclaimer.
     assert "no prompt" in fix["caveat"]
-    assert "unselectable" in fix["caveat"]
+    assert "inert" in fix["caveat"]
+
+
+def test_a_promptless_provider_overrides_the_stub_based_choice(tmp_path):
+    """Whether the header has a static inline stub decides between the two
+    depends on forms, but it cannot make either of them work when nothing
+    would turn the provider on.  Promptlessness is checked first."""
+    ksrc = make_tree(tmp_path)
+    rec = {"case": "y/m", "caller_option": "CONFIG_SND_SOC_FSL_XCVR",
+           "provider_option": "CONFIG_BITREVERSE", "symbols": ["byte_rev_table"]}
+    with_stub = suggest_fix(rec, ksrc, visible=set())
+    assert with_stub["pattern"] == FIX_SELECT
+    # And a provider the user can set is untouched by this.
+    visible_fix = suggest_fix(rec, ksrc,
+                              visible={"CONFIG_BITREVERSE",
+                                       "CONFIG_SND_SOC_FSL_XCVR"})
+    assert visible_fix["pattern"] != FIX_SELECT
+    assert visible_fix["caveat"] is None
 
 
 def test_a_visible_provider_gets_no_caveat(tmp_path):

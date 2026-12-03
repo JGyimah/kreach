@@ -72,11 +72,12 @@ whether to name a tool.
 
 ## The fix to send
 
-`select <PROVIDER>` in the caller's Kconfig stanza. Each finding's `fix` field
-says `depends on` instead, because the specification kreach implements rules
-out suggesting `select`, and every record carries a `caveat` explaining why
-that advice cannot be applied here: neither provider has a Kconfig prompt, so
-a `depends on` would leave the driver unselectable.
+`select <PROVIDER>` in the caller's Kconfig stanza, which is what each
+finding's `fix` field says, with a `caveat` giving the reason: neither
+provider has a Kconfig prompt, so a `depends on` would be inert and would
+leave the driver unselectable. The spec rules `select` out; these ten
+acceptances are part of why that rule is now narrowed to providers the user
+can actually set.
 
 **That fix is verified, not just reasoned.** With the select added, all ten
 witnesses link — 98 s to 336 s each — and with all ten applied at once

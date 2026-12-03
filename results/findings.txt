@@ -21,10 +21,10 @@ kreach findings -- v6.17, arch x86_64
               Nicolin Chen <nicoleotsuka@gmail.com>
               Liam Girdwood <lgirdwood@gmail.com>
               Mark Brown <broonie@kernel.org>
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_FSL_AUD2HTX
-              SND_SOC_FSL_AUD2HTX has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_FSL_AUD2HTX unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_FSL_AUD2HTX unselectable.
 
   --- commit message reproduction section ---
   |
@@ -35,8 +35,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_FSL_AUD2HTX is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_FSL_AUD2HTX.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_FSL_AUD2HTX unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_FSL_AUD2HTX.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_FSL_AUD2HTX unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 8a24c834c053 ("ASoC: fsl_aud2htx: Add aud2htx module driver")
@@ -62,10 +62,10 @@ kreach findings -- v6.17, arch x86_64
               Liam Girdwood <lgirdwood@gmail.com>
               Mark Brown <broonie@kernel.org>
               Jaroslav Kysela <perex@perex.cz>
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_FSL_LPC3XXX
-              SND_SOC_FSL_LPC3XXX has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_FSL_LPC3XXX unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_FSL_LPC3XXX unselectable.
 
   --- commit message reproduction section ---
   |
@@ -76,8 +76,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_FSL_LPC3XXX is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_FSL_LPC3XXX.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_FSL_LPC3XXX unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_FSL_LPC3XXX.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_FSL_LPC3XXX unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 0959de657a10 ("ASoC: fsl: Add i2s and pcm drivers for LPC32xx CPUs")
@@ -108,10 +108,10 @@ kreach findings -- v6.17, arch x86_64
               Nicolin Chen <nicoleotsuka@gmail.com>
               Liam Girdwood <lgirdwood@gmail.com>
               Mark Brown <broonie@kernel.org>
-  fix         depends on BITREVERSE
+  fix         select BITREVERSE
               in config SND_SOC_FSL_XCVR
-              SND_SOC_FSL_XCVR has no stub for BITREVERSE=n (no static inline stub found), so every caller path needs BITREVERSE present.
-  caveat      BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_FSL_XCVR unselectable.  This one needs a maintainer decision, not the standard fix.
+              BITREVERSE has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces BITREVERSE built in too, which is the case that fails here.
+  caveat      BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_FSL_XCVR unselectable.
 
   --- commit message reproduction section ---
   |
@@ -124,8 +124,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_FSL_XCVR is built into vmlinux while CONFIG_BITREVERSE is a module, so byte_rev_table is
   | not available at link time.
   |
-  | Fix: depends on BITREVERSE in config SND_SOC_FSL_XCVR.
-  | Note: BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_FSL_XCVR unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select BITREVERSE in config SND_SOC_FSL_XCVR.
+  | Note: BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_FSL_XCVR unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 28564486866f ("ASoC: fsl_xcvr: Add XCVR ASoC CPU DAI driver")
@@ -152,10 +152,10 @@ kreach findings -- v6.17, arch x86_64
               Jaroslav Kysela <perex@perex.cz>
               Takashi Iwai <tiwai@suse.com>
               linux-sound@vger.kernel.org
-  fix         depends on BITREVERSE
+  fix         select BITREVERSE
               in config SND_SOC_IDT821034
-              SND_SOC_IDT821034 has no stub for BITREVERSE=n (no static inline stub found), so every caller path needs BITREVERSE present.
-  caveat      BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_IDT821034 unselectable.  This one needs a maintainer decision, not the standard fix.
+              BITREVERSE has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces BITREVERSE built in too, which is the case that fails here.
+  caveat      BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_IDT821034 unselectable.
 
   --- commit message reproduction section ---
   |
@@ -167,8 +167,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_IDT821034 is built into vmlinux while CONFIG_BITREVERSE is a module, so byte_rev_table is
   | not available at link time.
   |
-  | Fix: depends on BITREVERSE in config SND_SOC_IDT821034.
-  | Note: BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_IDT821034 unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select BITREVERSE in config SND_SOC_IDT821034.
+  | Note: BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_IDT821034 unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: e51166990e81 ("ASoC: codecs: Add support for the Renesas IDT821034 codec")
@@ -195,12 +195,12 @@ kreach findings -- v6.17, arch x86_64
               Liam Girdwood <liam.r.girdwood@linux.intel.com>
               Peter Ujfalusi <peter.ujfalusi@linux.intel.com>
               Bard Liao <yung-chuan.liao@linux.intel.com>
-              Ranjani Sridharan <ranjani.sridharan@linux.intel.com>
               Kai Vehmanen <kai.vehmanen@linux.intel.com>
-  fix         depends on BITREVERSE
+              Pierre-Louis Bossart <pierre-louis.bossart@linux.dev>
+  fix         select BITREVERSE
               in config SND_SOC_INTEL_KEEMBAY
-              SND_SOC_INTEL_KEEMBAY has no stub for BITREVERSE=n (no static inline stub found), so every caller path needs BITREVERSE present.
-  caveat      BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_INTEL_KEEMBAY unselectable.  This one needs a maintainer decision, not the standard fix.
+              BITREVERSE has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces BITREVERSE built in too, which is the case that fails here.
+  caveat      BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_INTEL_KEEMBAY unselectable.
 
   --- commit message reproduction section ---
   |
@@ -213,8 +213,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_INTEL_KEEMBAY is built into vmlinux while CONFIG_BITREVERSE is a module, so byte_rev_table is
   | not available at link time.
   |
-  | Fix: depends on BITREVERSE in config SND_SOC_INTEL_KEEMBAY.
-  | Note: BITREVERSE has no prompt, so it is only ever enabled by a select; 'depends on BITREVERSE' would leave SND_SOC_INTEL_KEEMBAY unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select BITREVERSE in config SND_SOC_INTEL_KEEMBAY.
+  | Note: BITREVERSE has no prompt and is only ever enabled by a select, so 'depends on BITREVERSE' would be inert and would leave SND_SOC_INTEL_KEEMBAY unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: c5477e966728 ("ASoC: Intel: Add KeemBay platform driver")
@@ -240,10 +240,10 @@ kreach findings -- v6.17, arch x86_64
               Takashi Iwai <tiwai@suse.com>
               Heiko Stuebner <heiko@sntech.de>
               linux-sound@vger.kernel.org
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_ROCKCHIP_I2S
-              SND_SOC_ROCKCHIP_I2S has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_I2S unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_I2S unselectable.
 
   --- commit message reproduction section ---
   |
@@ -254,8 +254,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_ROCKCHIP_I2S is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_ROCKCHIP_I2S.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_I2S unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_ROCKCHIP_I2S.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_I2S unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 4495c89fcf26 ("ASoC: add driver for Rockchip RK3xxx I2S controller")
@@ -281,10 +281,10 @@ kreach findings -- v6.17, arch x86_64
               Jaroslav Kysela <perex@perex.cz>
               Takashi Iwai <tiwai@suse.com>
               Heiko Stuebner <heiko@sntech.de>
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_ROCKCHIP_I2S_TDM
-              SND_SOC_ROCKCHIP_I2S_TDM has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_I2S_TDM unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_I2S_TDM unselectable.
 
   --- commit message reproduction section ---
   |
@@ -295,8 +295,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_ROCKCHIP_I2S_TDM is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_ROCKCHIP_I2S_TDM.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_I2S_TDM unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_ROCKCHIP_I2S_TDM.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_I2S_TDM unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 081068fd6414 ("ASoC: rockchip: add support for i2s-tdm controller")
@@ -322,10 +322,10 @@ kreach findings -- v6.17, arch x86_64
               Takashi Iwai <tiwai@suse.com>
               Heiko Stuebner <heiko@sntech.de>
               linux-sound@vger.kernel.org
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_ROCKCHIP_PDM
-              SND_SOC_ROCKCHIP_PDM has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_PDM unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_PDM unselectable.
 
   --- commit message reproduction section ---
   |
@@ -336,8 +336,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_ROCKCHIP_PDM is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_ROCKCHIP_PDM.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_PDM unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_ROCKCHIP_PDM.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_PDM unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: fc05a5b22253 ("ASoC: rockchip: add support for pdm controller")
@@ -365,10 +365,10 @@ kreach findings -- v6.17, arch x86_64
               Jaroslav Kysela <perex@perex.cz>
               Takashi Iwai <tiwai@suse.com>
               Heiko Stuebner <heiko@sntech.de>
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_ROCKCHIP_SAI
-              SND_SOC_ROCKCHIP_SAI has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_SAI unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_SAI unselectable.
 
   --- commit message reproduction section ---
   |
@@ -381,8 +381,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_ROCKCHIP_SAI is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_ROCKCHIP_SAI.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_SAI unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_ROCKCHIP_SAI.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_SAI unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: cc78d1eaabad ("ASoC: rockchip: add Serial Audio Interface (SAI) driver")
@@ -408,10 +408,10 @@ kreach findings -- v6.17, arch x86_64
               Takashi Iwai <tiwai@suse.com>
               Heiko Stuebner <heiko@sntech.de>
               linux-sound@vger.kernel.org
-  fix         depends on REGMAP_MMIO
+  fix         select REGMAP_MMIO
               in config SND_SOC_ROCKCHIP_SPDIF
-              SND_SOC_ROCKCHIP_SPDIF has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_SPDIF unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_SPDIF unselectable.
 
   --- commit message reproduction section ---
   |
@@ -422,8 +422,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SOC_ROCKCHIP_SPDIF is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SOC_ROCKCHIP_SPDIF.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SOC_ROCKCHIP_SPDIF unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SOC_ROCKCHIP_SPDIF.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SOC_ROCKCHIP_SPDIF unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: f874b80e1571 ("ASoC: rockchip: Add rockchip SPDIF transceiver driver")
@@ -448,11 +448,11 @@ kreach findings -- v6.17, arch x86_64
               Mark Brown <broonie@kernel.org>
               Jaroslav Kysela <perex@perex.cz>
               Takashi Iwai <tiwai@suse.com>
-              Chen-Yu Tsai <wens@csie.org>
-  fix         depends on REGMAP_MMIO
+              Chen-Yu Tsai <wens@kernel.org>
+  fix         select REGMAP_MMIO
               in config SND_SUN50I_DMIC
-              SND_SUN50I_DMIC has no stub for REGMAP_MMIO=n (no static inline stub found), so every caller path needs REGMAP_MMIO present.
-  caveat      REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SUN50I_DMIC unselectable.  This one needs a maintainer decision, not the standard fix.
+              REGMAP_MMIO has no prompt, so the caller has to turn it on rather than depend on it; a select from a built-in caller forces REGMAP_MMIO built in too, which is the case that fails here.
+  caveat      REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SUN50I_DMIC unselectable.
 
   --- commit message reproduction section ---
   |
@@ -463,8 +463,8 @@ kreach findings -- v6.17, arch x86_64
   | CONFIG_SND_SUN50I_DMIC is built into vmlinux while CONFIG_REGMAP_MMIO is a module, so __devm_regmap_init_mmio_clk is
   | not available at link time.
   |
-  | Fix: depends on REGMAP_MMIO in config SND_SUN50I_DMIC.
-  | Note: REGMAP_MMIO has no prompt, so it is only ever enabled by a select; 'depends on REGMAP_MMIO' would leave SND_SUN50I_DMIC unselectable.  This one needs a maintainer decision, not the standard fix.
+  | Fix: select REGMAP_MMIO in config SND_SUN50I_DMIC.
+  | Note: REGMAP_MMIO has no prompt and is only ever enabled by a select, so 'depends on REGMAP_MMIO' would be inert and would leave SND_SUN50I_DMIC unselectable.
   | Found with a static reachability check and confirmed by a build.
   |
   | Fixes: 9fc2c8ed923d ("ASoC: sunxi: Add Allwinner H6 Digital MIC driver")
