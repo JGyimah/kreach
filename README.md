@@ -169,10 +169,10 @@ published alongside, so the failure can be read rather than taken on trust.
 
 [results/arm64/](results/arm64/) holds a second architecture at the same
 revision: **fourteen findings**, six of which the x86_64 sweep did not
-confirm. Not because x86_64 cannot reach them — it raised all six — but
-because it can only reach the Amlogic drivers through `COMPILE_TEST`, where
-`OF=n` and `RESET_CONTROLLER=n` turn the probe bodies into dead code before
-the register-map call, so no link can fail on it. Eight reproduce on both
+confirm — and not because x86_64 cannot reach them: it raised all six, and
+built four of them without confirming any, because it gets to those drivers
+only through `COMPILE_TEST` and those witnesses do not exercise the failing
+calls. Eight reproduce on both
 architectures, including every Rockchip driver already applied upstream,
 which answers the obvious objection that an x86_64 `COMPILE_TEST` build is an
 artificial configuration.

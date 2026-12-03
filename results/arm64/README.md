@@ -21,38 +21,12 @@ trigger the bug.
 
 ## New on arm64
 
-These six are the ones the x86_64 sweep did not confirm. The earlier wording
-here said they were unreachable from x86_64; that was wrong, and what is
-actually going on is more interesting.
-
-The Amlogic menu reads
-
-```
-menu "Amlogic"
-	depends on ARCH_MESON || (COMPILE_TEST && COMMON_CLK)
-```
-
-so there *is* a `COMPILE_TEST` escape, and the x86_64 run used it: all four
-meson pairs were raised and satisfiable there, and it built all four. None
-confirmed — one linked cleanly, two were stopped by the reference pre-check,
-and one died on a missing `autoconf.h`.
-
-The reason is in the witnesses. x86_64 reaches these drivers only through
-`COMPILE_TEST`, and its witnesses carry `CONFIG_OF=n` and
-`CONFIG_RESET_CONTROLLER=n`. In that configuration the probe bodies are dead
-code before they ever reach the register map: `axg-pdm.c:597` returns early
-because `of_device_get_match_data()` is an `OF=n` stub that always yields
-`NULL`, and `aiu.c` returns early at `device_reset()`, a stub that always
-fails. The call to `devm_regmap_init_mmio()` is never compiled, so no link can
-fail on it. The native arm64 witnesses have `OF=y` and emit the reference.
-
-`SND_AW2` and `SND_SOC_SOF` are a plainer story: both were satisfiable on
-x86_64 and simply never built. That sweep spent 17 builds on 55 satisfiable
-queries.
-
-So what the second architecture bought here is not access to unreachable
-code. It is that a `COMPILE_TEST` configuration is a poor witness for a driver
-whose probe is guarded by platform stubs, while a native one is not.
+These six are the ones the x86_64 sweep did not confirm — and not for want
+of reach. The Amlogic menu has a `COMPILE_TEST && COMMON_CLK` escape, so
+that run raised all four meson pairs and built all four, confirming none;
+its `COMPILE_TEST` witnesses do not exercise the calls that fail here.
+`SND_AW2` and `SND_SOC_SOF` were satisfiable there too and simply never
+built, that sweep having spent 17 builds on 55 satisfiable queries.
 
 | caller | provider | symbol |
 |---|---|---|
@@ -66,83 +40,20 @@ whose probe is guarded by platform stubs, while a native one is not.
 ## The one finding of a different shape
 
 Thirteen of the fourteen are a missing `select`. `SND_SOC_SOF` →
-`SND_INTEL_DSP_CONFIG` on `intel_nhlt_get_endpoint_blob` is not, and the
-guard involved is worth looking at: it exists, and it cannot work.
-
-Both `include/sound/intel-nhlt.h:127` and the call site at
-`sound/soc/sof/ipc4-topology.c:1793` are guarded by
-
-```c
-#if IS_ENABLED(CONFIG_ACPI) && IS_ENABLED(CONFIG_SND_INTEL_NHLT)
-```
-
-which tests a *different option* from the one that ships the code:
-
-- `intel-nhlt.o` is a part of the composite `snd-intel-dspcfg`, whose
-  tristate is `SND_INTEL_DSP_CONFIG` — `sound/hda/core/Makefile:18` reads
-  `snd-intel-dspcfg-$(CONFIG_SND_INTEL_NHLT) += intel-nhlt.o`.
-- `SND_INTEL_NHLT` is a `bool`, and `SND_INTEL_DSP_CONFIG` does
-  `select SND_INTEL_NHLT if ACPI`. A bool selected from an `m`-valued symbol
-  becomes `y`.
-
-So `SND_INTEL_NHLT=y` whenever the provider is `y` *or* `m`. The condition
-separates "NHLT support is present somewhere" from "absent" and nothing
-else — it is structurally incapable of catching the `y/m` case, and the
-`static inline` fallbacks behind it are unreachable for the same reason. The
-witness has `CONFIG_SND_INTEL_DSP_CONFIG=m` with `CONFIG_SND_INTEL_NHLT=y`,
-which is exactly that.
-
-The configuration arrives there through two vendors disagreeing.
-`SND_SOC_SOF_IMX_COMMON=y` selects `SND_SOC_SOF`, putting the generic core in
-vmlinux, while `SND_SOC_SOF_INTEL_COMMON=m` makes `SND_INTEL_DSP_CONFIG` a
-module. The Kconfig help on `SND_SOC_SOF` says the built-in or module type
-"is decided at the top level [so] it doesn't matter"; here there are two top
-levels. Intel SOF selects the provider itself, so the bug requires a
-*non-Intel* SOF built in — the odd-looking witness is forced by the bug, not
-an artefact of minimisation.
-
-**This pattern has been fixed in this subsystem before.** `8a3fea95fab1`
-("ASoC: SOF: SND_INTEL_DSP_CONFIG dependency") hit it on
-`snd_intel_dsp_driver_probe` in the generic `sof-pci-dev.c` and wrapped the
-call in `IS_REACHABLE(CONFIG_SND_INTEL_DSP_CONFIG)`, describing that as a
-temporary fix pending a restructure. `194fe0fc3422` ("ASoC: SOF: pci: move
-DSP_CONFIG use to platform-specific drivers") then did the restructure,
-moving the call into `sound/soc/sof/intel/hda.c`. The NHLT calls in
-`ipc4-topology.c` are what that move left behind.
-
-There is therefore no `select` to add, which is why this one was reported to
-the SOF maintainers on 2026-11-07 rather than patched. Reproducer:
+`SND_INTEL_DSP_CONFIG` on `intel_nhlt_get_endpoint_blob` is not: the guard
+at `sound/soc/sof/ipc4-topology.c:1793` tests `SND_INTEL_NHLT`, a `bool`,
+while the code is shipped by `SND_INTEL_DSP_CONFIG`, a tristate, so it
+cannot tell built-in from modular. There is no `select` to add, which is why
+this one was reported to the SOF maintainers on 2026-11-07 rather than
+patched. Reproducer:
 [`witness/031032ef6141.config`](witness/031032ef6141.config); link log:
 [`build/031032ef6141.log`](build/031032ef6141.log).
 
-**The three remedies that report proposed were all wrong, and the reason is
-worth recording.** A patch for the first was sent on 2026-11-25 and Arnd
-Bergmann rejected it: "IS_REACHABLE() is practically always a mistake".  He
-is right, and the precedent cited for it was misread — `8a3fea95fab1` called
-its own use of `IS_REACHABLE` a temporary fix, and `194fe0fc3422` removed it.
-
-Measured afterwards, against v7.3 arm64 with this witness:
-
-| proposed remedy | what actually happens |
-|---|---|
-| `IS_REACHABLE(CONFIG_SND_INTEL_DSP_CONFIG)` at the call site | rejected on review |
-| `depends on SND_INTEL_DSP_CONFIG \|\| !SND_INTEL_DSP_CONFIG` on `SND_SOC_SOF` | **does not avoid it.** The option has no prompt and is only reached by `select`, which ignores `depends on`: `SOF=y` with `DSP_CONFIG=m` survives, plus `WARNING: unmet direct dependencies` |
-| the same on the selector, `SND_SOC_SOF_IMX_COMMON` | warns about that symbol and quietly demotes `SOF` to `m` — avoids the failure by way of a warning, which expresses nothing |
-| moving the calls into `intel/`, as `194fe0fc3422` did | **insufficient.** `ipc4-topology.c:4111` fills `->nhlt` from the topology manifest when the BIOS has none, so generic SOF holds an NHLT table with no Intel code involved and needs the parser in its own right |
-
-The dependency cannot be expressed because the provider is not selectable.
-`intel-nhlt.o` rides inside `snd-intel-dspcfg`
-(`sound/hda/core/Makefile:18`) and `SND_INTEL_NHLT` is a `bool` that only
-decides whether the object joins that module, so a consumer cannot ask for
-the NHLT parser — its level is set by `SND_INTEL_DSP_CONFIG`, which is about
-Intel DSP detection and is selected by `SND_HDA_INTEL` for unrelated
-reasons.
-
-What would express it is to give `SND_INTEL_NHLT` its own tristate and
-module so its users, `SND_SOC_SOF` among them, can `select` it; a `select`
-from a `y` symbol forces `y`, and the `y/m` case stops existing. That is
-proposed upstream, not yet agreed, and deliberately not implemented here
-before the maintainers say whether it is the right shape.
+The remedies that report proposed did not survive review. A patch for the
+first was sent on 2026-11-25 and rejected; the other two were measured
+afterwards and do not work either. A restructuring fix is proposed upstream,
+not yet agreed, and deliberately not implemented here before the maintainers
+rule on the shape.
 
 ## Upstream
 
