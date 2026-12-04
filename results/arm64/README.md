@@ -49,15 +49,17 @@ patched. Reproducer:
 [`witness/031032ef6141.config`](witness/031032ef6141.config); link log:
 [`build/031032ef6141.log`](build/031032ef6141.log).
 
-The remedies that report proposed did not survive review. A patch for the
-first was sent on 2026-11-25 and rejected; the other two were measured
-afterwards and do not work either. A restructuring fix is proposed upstream,
-not yet agreed, and deliberately not implemented here before the maintainers
-rule on the shape.
+None of the three remedies that report proposed survived review. A patch for
+the first was sent on 2026-11-25 and rejected, and the other two were
+measured afterwards and do not work either. What fixed it was making the
+provider selectable — `SND_INTEL_NHLT` given its own tristate and module, so
+a caller can select it — applied as
+[`9cef9067672e`](https://git.kernel.org/pub/scm/linux/kernel/git/tiwai/sound.git/commit/?id=9cef9067672e1bdd71b397264d03515ffed099f7)
+on 2026-12-03.
 
 ## Upstream
 
-**Thirteen of the fourteen are fixed upstream.** The four Amlogic drivers went
+**All fourteen are fixed upstream.** The four Amlogic drivers went
 in from this run, on the second posting — the first was respun because patch
 2/4's description referred to "these three" with nothing naming three, a
 sentence that predated the `aiu` finding and whose antecedent was only in the
@@ -94,8 +96,8 @@ pair, and 110 stanzas in 44 Kconfig files select `SND_PCM` — any one of them
 at `y` pins the provider and hides every caller that does not select it. The
 provider being selected by almost everything is what protected the bug.
 
-Still outstanding: `SND_SOC_SOF`, reported rather than patched for the
-reason below.
+`SND_SOC_SOF` took longest and is described below; its fix landed on
+2026-12-03, which closes this set.
 
 ## Confirmed on both architectures
 
